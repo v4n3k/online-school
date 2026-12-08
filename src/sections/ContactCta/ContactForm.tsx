@@ -1,22 +1,105 @@
 'use client';
 
-import { useActionState } from 'react';
-import { submitContact, type ContactState } from '@/actions/contact';
+import { useState } from 'react';
+import { submitContact } from '@/actions/contact';
 import styles from './ContactCta.module.css';
 
-const initialState: ContactState = {
-	status: 'idle',
-	message: '',
-	errors: {},
-};
+function validateName(value: string): string | undefined {
+	if (!value.trim()) return 'Укажите имя';
+	if (value.trim().length < 2) return 'Имя должно содержать хотя бы 2 символа';
+	if (!/^[а-яёА-ЯЁ\s-]+$/.test(value.trim()))
+		return 'Имя может содержать только буквы, пробел и дефис';
+	return undefined;
+}
+
+function validatePhone(value: string): string | undefined {
+	const cleaned = value.replace(/\s|\(|\)|-/g, '');
+	if (!cleaned) return 'Укажите номер телефона';
+	if (!/^(\+7|8)\d{10}$/.test(cleaned))
+		return 'Введите номер в формате +7 XXX XXX-XX-XX';
+	return undefined;
+}
 
 export function ContactForm() {
-	const [state, formAction, pending] = useActionState(
-		submitContact,
-		initialState,
-	);
+	const [name, setName] = useState('');
+	const [phone, setPhone] = useState('');
+	const [errors, setErrors] = useState<{
+		name?: string;
+		phone?: string;
+	}>({});
+	const [touched, setTouched] = useState<{
+		name: boolean;
+		phone: boolean;
+	}>({ name: false, phone: false });
+	const [pending, setPending] = useState(false);
+	const [successMessage, setSuccessMessage] = useState('');
+	const [serverError, setServerError] = useState('');
 
-	if (state.status === 'success') {
+	const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const value = e.target.value;
+		setName(value);
+		if (touched.name) {
+			setErrors(prev => ({ ...prev, name: validateName(value) }));
+		}
+	};
+
+	const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const value = e.target.value;
+		setPhone(value);
+		if (touched.phone) {
+			setErrors(prev => ({ ...prev, phone: validatePhone(value) }));
+		}
+	};
+
+	const handleBlur = (field: 'name' | 'phone') => {
+		setTouched(prev => ({ ...prev, [field]: true }));
+		const value = field === 'name' ? name : phone;
+		const validator = field === 'name' ? validateName : validatePhone;
+		setErrors(prev => ({ ...prev, [field]: validator(value) }));
+	};
+
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+
+		const nameErr = validateName(name);
+		const phoneErr = validatePhone(phone);
+		const newErrors = { name: nameErr, phone: phoneErr };
+
+		setErrors(newErrors);
+		setTouched({ name: true, phone: true });
+		setServerError('');
+
+		if (nameErr || phoneErr) return;
+
+		setPending(true);
+
+		const formData = new FormData();
+		formData.set('name', name);
+		formData.set('phone', phone);
+
+		const result = await submitContact(
+			{ status: 'idle', message: '', errors: {} },
+			formData,
+		);
+
+		setPending(false);
+
+		if (result.status === 'success') {
+			setSuccessMessage(result.message);
+		} else {
+			if (result.errors.name || result.errors.phone) {
+				setErrors(prev => ({
+					...prev,
+					...result.errors,
+				}));
+			}
+			if (result.message) {
+				setServerError(result.message);
+			}
+		}
+	};
+
+	if (successMessage) {
 		return (
 			<div className={styles.formSuccess}>
 				<div className={styles.successIcon}>
@@ -34,13 +117,13 @@ export function ContactForm() {
 						<polyline points='22 4 12 14.01 9 11.01' />
 					</svg>
 				</div>
-				<p className={styles.successText}>{state.message}</p>
+				<p className={styles.successText}>{successMessage}</p>
 			</div>
 		);
 	}
 
 	return (
-		<form action={formAction} className={styles.form} noValidate>
+		<form onSubmit={handleSubmit} className={styles.form} noValidate>
 			<div className={styles.formFields}>
 				<div className={styles.field}>
 					<label htmlFor='contact-name' className={styles.label}>
@@ -48,17 +131,19 @@ export function ContactForm() {
 					</label>
 					<input
 						id='contact-name'
-						name='name'
+						value={name}
+						onChange={handleNameChange}
+						onBlur={() => handleBlur('name')}
 						type='text'
-						placeholder='Иван'
+						placeholder='Имя'
 						autoComplete='name'
 						className={`${styles.input} ${
-							state.errors.name ? styles.inputError : ''
+							touched.name && errors.name ? styles.inputError : ''
 						}`}
 						disabled={pending}
 					/>
-					{state.errors.name && (
-						<p className={styles.fieldError}>{state.errors.name}</p>
+					{touched.name && errors.name && (
+						<p className={styles.fieldError}>{errors.name}</p>
 					)}
 				</div>
 
@@ -68,24 +153,26 @@ export function ContactForm() {
 					</label>
 					<input
 						id='contact-phone'
-						name='phone'
+						value={phone}
+						onChange={handlePhoneChange}
+						onBlur={() => handleBlur('phone')}
 						type='tel'
 						placeholder='+7 999 999-99-99'
 						autoComplete='tel'
 						inputMode='tel'
 						className={`${styles.input} ${
-							state.errors.phone ? styles.inputError : ''
+							touched.phone && errors.phone ? styles.inputError : ''
 						}`}
 						disabled={pending}
 					/>
-					{state.errors.phone && (
-						<p className={styles.fieldError}>{state.errors.phone}</p>
+					{touched.phone && errors.phone && (
+						<p className={styles.fieldError}>{errors.phone}</p>
 					)}
 				</div>
 			</div>
 
-			{state.status === 'error' && state.message && (
-				<p className={styles.formError}>{state.message}</p>
+			{serverError && (
+				<p className={styles.formError}>{serverError}</p>
 			)}
 
 			<button
