@@ -57,7 +57,7 @@ export async function submitContact(
 		await transporter.sendMail({
 			from: process.env.SMTP_USER,
 			to: process.env.SMTP_TO,
-			subject: `🔥 Новая заявка от ${name}`,
+			subject: `🔥 Новая заявка`,
 			text: [
 				`Имя: ${name}`,
 				`Телефон: ${phone}`,

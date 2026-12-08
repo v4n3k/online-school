@@ -4,7 +4,7 @@ import styles from './Hero.module.css';
 const HERO_STATS = [
 	{ value: '60 мин', label: 'продолжительность занятия с преподавателем' },
 	{ value: '1/1', label: 'только индивидуальные занятия' },
-	{ value: '5–9', label: 'классы, с которыми работаем' },
+	{ value: '5–11', label: 'классы, с которыми работаем' },
 	{ value: '100%', label: 'внимания обучающимся' },
 ];
 
@@ -17,16 +17,16 @@ export function Hero() {
 
 			<Container className={styles.inner}>
 				<div className={styles.content}>
-					<span className={styles.badge}>Онлайн-школа · 5–9 классы</span>
+					<span className={styles.badge}>Онлайн-школа · 5–11 классы</span>
 					<h1 className={styles.title}>
-						Готовим к ОГЭ и олимпиадам так, что{' '}
+						Готовим к ОГЭ, ЕГЭ и олимпиадам так, что{' '}
 						<span className={styles.accent}>результат виден</span> с первой
 						четверти
 					</h1>
 					<p className={styles.subtitle}>
-						Математика, физика, информатика, английский и другие предметы ОГЭ.
-						Занятия один на один со студентами лучших вузов страны — без групп,
-						без «потоков», всё внимание вашему ребёнку.
+						Математика, физика, информатика, английский и другие предметы ОГЭ и
+						ЕГЭ. Занятия один на один со студентами лучших вузов страны — без
+						групп, без «потоков», всё внимание вашему ребёнку.
 					</p>
 					<div className={styles.actions}>
 						<Button href='#contacts' variant='accent' size='lg'>
