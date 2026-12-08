@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { submitContact } from '@/actions/contact';
+import clsx from 'clsx';
+import { submitContact } from '@/actions';
 import styles from './ContactCta.module.css';
 
 function validateName(value: string): string | undefined {
@@ -137,9 +138,7 @@ export function ContactForm() {
 						type='text'
 						placeholder='Имя'
 						autoComplete='name'
-						className={`${styles.input} ${
-							touched.name && errors.name ? styles.inputError : ''
-						}`}
+						className={clsx(styles.input, touched.name && errors.name && styles.inputError)}
 						disabled={pending}
 					/>
 					{touched.name && errors.name && (
@@ -160,9 +159,7 @@ export function ContactForm() {
 						placeholder='+7 999 999-99-99'
 						autoComplete='tel'
 						inputMode='tel'
-						className={`${styles.input} ${
-							touched.phone && errors.phone ? styles.inputError : ''
-						}`}
+						className={clsx(styles.input, touched.phone && errors.phone && styles.inputError)}
 						disabled={pending}
 					/>
 					{touched.phone && errors.phone && (
