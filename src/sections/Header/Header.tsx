@@ -1,17 +1,10 @@
 'use client';
 
 import { Container, Logo } from '@/components';
+import { NAV_LINKS } from '@/data';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './Header.module.css';
-
-const NAV_LINKS = [
-	{ href: '#advantages', label: 'Преимущества' },
-	{ href: '#programs', label: 'Программы' },
-	// { href: '#teachers', label: 'Преподаватели' },
-	{ href: '#pricing', label: 'Цены' },
-	{ href: '#faq', label: 'Вопросы' },
-];
 
 export const Header = () => {
 	const [open, setOpen] = useState(false);

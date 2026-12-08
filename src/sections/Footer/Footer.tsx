@@ -1,13 +1,6 @@
 import { Container, Logo } from '@/components';
+import { NAV_LINKS } from '@/data';
 import styles from './Footer.module.css';
-
-const NAV_LINKS = [
-	{ href: '#advantages', label: 'Преимущества' },
-	{ href: '#programs', label: 'Программы' },
-	// { href: '#teachers', label: 'Преподаватели' },
-	{ href: '#pricing', label: 'Цены' },
-	{ href: '#faq', label: 'Вопросы' },
-];
 
 export function Footer() {
 	return (
