@@ -16,6 +16,12 @@
 
 const nodemailer = require('nodemailer');
 
+const CORS_HEADERS = {
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'POST, OPTIONS',
+	'Access-Control-Allow-Headers': 'Content-Type',
+};
+
 function validateName(name) {
 	if (!name || !name.trim()) return 'Укажите имя';
 	if (name.trim().length < 2) return 'Имя должно содержать хотя бы 2 символа';
@@ -33,6 +39,23 @@ function validatePhone(phone) {
 }
 
 module.exports.handler = async (event) => {
+	// CORS preflight
+	if (event.httpMethod === 'OPTIONS') {
+		return {
+			statusCode: 204,
+			headers: CORS_HEADERS,
+			body: '',
+		};
+	}
+
+	if (event.httpMethod !== 'POST') {
+		return {
+			statusCode: 405,
+			headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ status: 'error', message: 'Method not allowed' }),
+		};
+	}
+
 	try {
 		const body = JSON.parse(event.body ?? '{}');
 		const { name = '', phone = '' } = body;
@@ -45,15 +68,8 @@ module.exports.handler = async (event) => {
 		if (errors.name || errors.phone) {
 			return {
 				statusCode: 400,
-				headers: {
-					'Content-Type': 'application/json',
-					'Access-Control-Allow-Origin': '*',
-				},
-				body: JSON.stringify({
-					status: 'error',
-					message: '',
-					errors,
-				}),
+				headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+				body: JSON.stringify({ status: 'error', message: '', errors }),
 			};
 		}
 
@@ -90,10 +106,7 @@ module.exports.handler = async (event) => {
 
 		return {
 			statusCode: 200,
-			headers: {
-				'Content-Type': 'application/json',
-				'Access-Control-Allow-Origin': '*',
-			},
+			headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
 			body: JSON.stringify({
 				status: 'success',
 				message:
@@ -105,10 +118,7 @@ module.exports.handler = async (event) => {
 		console.error('Failed to send email:', e);
 		return {
 			statusCode: 500,
-			headers: {
-				'Content-Type': 'application/json',
-				'Access-Control-Allow-Origin': '*',
-			},
+			headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
 			body: JSON.stringify({
 				status: 'error',
 				message:
