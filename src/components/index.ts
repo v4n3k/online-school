@@ -4,3 +4,4 @@ export { Dots } from "./Dots/Dots";
 export { Logo } from "./Logo/Logo";
 export { SectionHeading } from "./SectionHeading/SectionHeading";
 export { SlideUp } from "./SlideUp/SlideUp";
+export { YandexMetrica } from "./YandexMetrica/YandexMetrica";

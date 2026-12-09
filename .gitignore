@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+cloud-function/**/node_modules/
+cloud-function/**/*.zip
 /.pnp
 .pnp.*
 .yarn/*

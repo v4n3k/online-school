@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Manrope, Onest } from 'next/font/google';
+import { YandexMetrica } from '@/components';
 import './globals.css';
 
 const onest = Onest({
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 	return (
 		<html lang='ru' className={`${onest.variable} ${manrope.variable}`}>
 			<body>
+				<YandexMetrica />
 				<a href='#main' className='skip-link'>
 					Перейти к содержимому
 				</a>
