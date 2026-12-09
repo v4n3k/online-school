@@ -58,7 +58,9 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT || '22' }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            'cd /var/www/azimut-school && \
+            'export NVM_DIR="$HOME/.nvm" && \
+             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
+             cd /var/www/azimut-school && \
              npm ci --omit=dev && \
              pm2 delete azimut-school 2>/dev/null; \
              pm2 start npm --name azimut-school -- start -- -p 3000 && \
