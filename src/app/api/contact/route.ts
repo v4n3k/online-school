@@ -130,14 +130,18 @@ export async function GET(request: Request) {
 		);
 	}
 
+	// Format phone to +7 XXX XXX-XX-XX
+	const digits = cleanedPhone.replace(/\D/g, '');
+	const formattedPhone = digits.length >= 11
+		? `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`
+		: phone;
+
 	try {
 		const text = [
-			'🔥 <b>Новая заявка на пробное занятие</b>',
+			'<b>🔥 Новая заявка на пробное занятие</b>',
 			'',
-			`<b>Имя:</b> ${name}`,
-			`<b>Телефон:</b> ${phone}`,
-			'',
-			'<i>azimut-school.ru</i>',
+			`👤 <b>Имя:</b> ${name}`,
+			`📞 <b>Телефон:</b> ${formattedPhone}`,
 		].join('\n');
 
 		const res = await fetch(
