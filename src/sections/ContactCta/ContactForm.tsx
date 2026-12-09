@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import clsx from 'clsx';
+import { submitContact } from '@/actions';
 import styles from './ContactCta.module.css';
 
 function validateName(value: string): string | undefined {
@@ -73,39 +74,30 @@ export function ContactForm() {
 
 		setPending(true);
 
-		try {
-			const res = await fetch(
-				process.env.NEXT_PUBLIC_CONTACT_API ?? '/api/contact',
-				{
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ name, phone }),
-				},
-			);
+		const formData = new FormData();
+		formData.set('name', name);
+		formData.set('phone', phone);
 
-			const data = await res.json();
-
-			if (res.ok && data.status === 'success') {
-				setSuccessMessage(
-					data.message ??
-						'Спасибо! Мы получили вашу заявку и перезвоним в ближайшее время.',
-				);
-			} else {
-				if (data.errors?.name || data.errors?.phone) {
-					setErrors(prev => ({ ...prev, ...data.errors }));
-				}
-				setServerError(
-					data.message ??
-						'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
-				);
-			}
-		} catch {
-			setServerError(
-				'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
-			);
-		}
+		const result = await submitContact(
+			{ status: 'idle', message: '', errors: {} },
+			formData,
+		);
 
 		setPending(false);
+
+		if (result.status === 'success') {
+			setSuccessMessage(result.message);
+		} else {
+			if (result.errors.name || result.errors.phone) {
+				setErrors(prev => ({
+					...prev,
+					...result.errors,
+				}));
+			}
+			if (result.message) {
+				setServerError(result.message);
+			}
+		}
 	};
 
 	if (successMessage) {

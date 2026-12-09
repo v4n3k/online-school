@@ -1,7 +1,5 @@
 'use server';
 
-import nodemailer from 'nodemailer';
-
 export type ContactState = {
 	status: 'idle' | 'success' | 'error';
 	message: string;
@@ -43,37 +41,52 @@ export async function submitContact(
 		return { status: 'error', message: '', errors };
 	}
 
-	try {
-		const transporter = nodemailer.createTransport({
-			host: process.env.SMTP_HOST || 'smtp.yandex.ru',
-			port: Number(process.env.SMTP_PORT) || 465,
-			secure: true,
-			auth: {
-				user: process.env.SMTP_USER,
-				pass: process.env.SMTP_PASSWORD,
-			},
-		});
+	const botToken = process.env.TELEGRAM_BOT_TOKEN;
+	const chatId = process.env.TELEGRAM_CHAT_ID;
 
-		await transporter.sendMail({
-			from: process.env.SMTP_USER,
-			to: process.env.SMTP_TO,
-			subject: `🔥 Новая заявка`,
-			text: [
-				`Имя: ${name}`,
-				`Телефон: ${phone}`,
-				'---',
-				`Отправлено с azimut-school.ru`,
-			].join('\n'),
-			html: `
-				<h2>Новая заявка на пробное занятие</h2>
-				<table>
-					<tr><td><strong>Имя:</strong></td><td>${name}</td></tr>
-					<tr><td><strong>Телефон:</strong></td><td>${phone}</td></tr>
-				</table>
-				<hr>
-				<p style="color:#6b7280;font-size:12px">azimut-school.ru</p>
-			`,
-		});
+	if (!botToken || !chatId) {
+		console.error('Telegram credentials not configured');
+		return {
+			status: 'error',
+			message:
+				'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
+			errors: {},
+		};
+	}
+
+	try {
+		const text = [
+			'🔥 <b>Новая заявка на пробное занятие</b>',
+			'',
+			`<b>Имя:</b> ${name}`,
+			`<b>Телефон:</b> ${phone}`,
+			'',
+			`<i>azimut-school.ru</i>`,
+		].join('\n');
+
+		const res = await fetch(
+			`https://api.telegram.org/bot${botToken}/sendMessage`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					chat_id: chatId,
+					text,
+					parse_mode: 'HTML',
+				}),
+			},
+		);
+
+		if (!res.ok) {
+			const errData = await res.text();
+			console.error('Telegram API error:', errData);
+			return {
+				status: 'error',
+				message:
+					'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
+				errors: {},
+			};
+		}
 
 		return {
 			status: 'success',
@@ -82,7 +95,7 @@ export async function submitContact(
 			errors: {},
 		};
 	} catch (e) {
-		console.error('Failed to send email:', e);
+		console.error('Failed to send Telegram:', e);
 		return {
 			status: 'error',
 			message:

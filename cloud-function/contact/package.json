@@ -1,8 +1,0 @@
-{
-  "name": "azimut-contact",
-  "version": "3.0.0",
-  "private": true,
-  "dependencies": {
-    "nodemailer": "^6.9.16"
-  }
-}

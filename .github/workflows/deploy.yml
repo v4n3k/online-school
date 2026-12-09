@@ -1,4 +1,4 @@
-name: Deploy Next.js SSG to Yandex Cloud S3
+name: Deploy Next.js to VPS
 
 on:
   push:
@@ -23,89 +23,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build static site
+      - name: Build Next.js app
         run: npm run build
         env:
-          NEXT_PUBLIC_CONTACT_API: ${{ vars.CONTACT_API_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
-      - name: Deploy to Yandex Cloud S3
-        uses: jakejarvis/s3-sync-action@master
-        with:
-          # --delete отключён: CDN purge может не срабатывать,
-          # и удаление старых файлов ломает сайт до инвалидации кэша.
-          args: --acl public-read --follow-symlinks
-        env:
-          AWS_S3_BUCKET: 'azimut-school-static'
-          AWS_ACCESS_KEY_ID: ${{ secrets.YC_ACCESS_KEY }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.YC_SECRET_KEY }}
-          AWS_REGION: 'ru-central1'
-          AWS_S3_ENDPOINT: 'https://storage.yandexcloud.net'
-          SOURCE_DIR: 'out'
-
-      # S3 sync does not invalidate the CDN, so /index.html keeps serving the
-      # previous build until the cached entry expires. An empty "paths" array
-      # purges the resource entirely - purging a single path is not enough here.
-      - name: Purge CDN cache
-        env:
-          YC_PURGE_SA_KEY: ${{ secrets.YC_PURGE_SA_KEY }}
-          YC_PURGE_KEY_ID: ${{ vars.YC_PURGE_KEY_ID }}
-          YC_PURGE_SA_ID: ${{ vars.YC_PURGE_SA_ID }}
-          YC_CDN_RESOURCE_ID: ${{ vars.YC_CDN_RESOURCE_ID }}
+      - name: Create production .env.local
         run: |
-          set -euo pipefail
+          cat > .env.local << 'ENVEOF'
+          TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID=${{ secrets.TELEGRAM_CHAT_ID }}
+          NEXT_PUBLIC_YM_COUNTER_ID=${{ vars.NEXT_PUBLIC_YM_COUNTER_ID }}
+          ENVEOF
 
-          printf '%s' "$YC_PURGE_SA_KEY" > sa-key.pem
-          openssl rsa -in sa-key.pem -noout -check
+      - name: Sync files to server via rsync
+        uses: easingthemes/ssh-deploy@v4
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
+          REMOTE_HOST: ${{ secrets.SSH_HOST }}
+          REMOTE_PORT: ${{ secrets.SSH_PORT || '22' }}
+          REMOTE_USER: ${{ secrets.SSH_USER }}
+          SOURCE: .
+          TARGET: /var/www/azimut-school
+          EXCLUDE: |
+            .git/
+            .github/
+            .next/cache/
+            node_modules/
 
-          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-
-          iat=$(date +%s)
-          exp=$((iat + 3600))
-          header=$(printf '{"alg":"PS256","typ":"JWT","kid":"%s"}' "$YC_PURGE_KEY_ID" | b64url)
-          payload=$(printf '{"aud":"https://iam.api.cloud.yandex.net/iam/v1/tokens","iss":"%s","sub":"%s","iat":%s,"exp":%s}' \
-            "$YC_PURGE_SA_ID" "$YC_PURGE_KEY_ID" "$iat" "$exp" | b64url)
-          signing_input="$header.$payload"
-          signature=$(printf '%s' "$signing_input" \
-            | openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:-1 -sign sa-key.pem \
-            | b64url)
-
-          TOKEN=$(curl -sf --max-time 30 -X POST 'https://iam.api.cloud.yandex.net/iam/v1/tokens' \
-            -H 'Content-Type: application/json' \
-            -d "{\"jwt\":\"$signing_input.$signature\"}" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["iamToken"])')
-
-          # the API allows one purge operation per minute
-          for attempt in 1 2 3; do
-            if response=$(curl -s --max-time 30 -X POST \
-              "https://cdn.api.cloud.yandex.net/cdn/v1/cache/${YC_CDN_RESOURCE_ID}:purge" \
-              -H "Authorization: Bearer $TOKEN" \
-              -H 'Content-Type: application/json' \
-              -d '{"paths":[]}'); then
-
-              case "$response" in
-                *'"error"'*)
-                  if grep -q 'limit per minute' <<<"$response"; then
-                    echo "Rate limited, retrying in 65s (attempt $attempt/3)"
-                    sleep 65
-                    continue
-                  fi
-                  echo "$response"
-                  exit 1
-                  ;;
-                *'"done":true'*|*'"done": true'*)
-                  echo "$response"
-                  echo 'CDN cache purged'
-                  exit 0
-                  ;;
-              esac
-
-              echo "$response"
-              exit 1
-            fi
-
-            echo 'purge request failed'
-            exit 1
-          done
-
-          echo 'CDN cache purge failed after 3 attempts'
-          exit 1
+      - name: Install deps & restart app on server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || '22' }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            cd /var/www/azimut-school
+            npm ci --omit=dev
+            pm2 delete azimut-school 2>/dev/null || true
+            pm2 start npm --name azimut-school -- start -- -p 3000
+            pm2 save
