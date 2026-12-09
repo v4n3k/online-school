@@ -1,8 +1,8 @@
 import { Container, SlideUp } from '@/components';
 import { CHANNELS } from '@/data';
-import { ContactForm } from './ContactForm';
 import { ChannelsObserver } from './ChannelsObserver';
 import styles from './ContactCta.module.css';
+import { ContactForm } from './ContactForm';
 
 export function ContactCta() {
 	return (
@@ -27,7 +27,7 @@ export function ContactCta() {
 						<span className={styles.dividerLine} />
 					</div>
 
-					<ChannelsObserver>
+					<ChannelsObserver threshold={0}>
 						<div className={styles.channels}>
 							<div className={styles.channelRow}>
 								{CHANNELS.map(ch => {
