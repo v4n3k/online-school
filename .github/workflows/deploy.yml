@@ -31,7 +31,9 @@ jobs:
       - name: Deploy to Yandex Cloud S3
         uses: jakejarvis/s3-sync-action@master
         with:
-          args: --acl public-read --follow-symlinks --delete
+          # --delete отключён: CDN purge может не срабатывать,
+          # и удаление старых файлов ломает сайт до инвалидации кэша.
+          args: --acl public-read --follow-symlinks
         env:
           AWS_S3_BUCKET: 'azimut-school-static'
           AWS_ACCESS_KEY_ID: ${{ secrets.YC_ACCESS_KEY }}
