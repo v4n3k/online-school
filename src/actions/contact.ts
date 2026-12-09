@@ -27,10 +27,10 @@ function validatePhone(phone: string): string | undefined {
 
 export async function submitContact(
 	prev: ContactState,
-	formData: FormData,
+	data: { name: string; phone: string },
 ): Promise<ContactState> {
-	const name = (formData.get('name') as string) ?? '';
-	const phone = (formData.get('phone') as string) ?? '';
+	const name = data.name ?? '';
+	const phone = data.phone ?? '';
 
 	const errors: ContactState['errors'] = {
 		name: validateName(name),

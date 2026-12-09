@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import clsx from 'clsx';
-import { submitContact } from '@/actions';
 import styles from './ContactCta.module.css';
 
 function validateName(value: string): string | undefined {
@@ -74,29 +73,35 @@ export function ContactForm() {
 
 		setPending(true);
 
-		const formData = new FormData();
-		formData.set('name', name);
-		formData.set('phone', phone);
+		try {
+			const qs = new URLSearchParams({
+				name: name.trim(),
+				phone: phone.trim(),
+				_t: String(Date.now()),
+			});
+			const res = await fetch(`/api/contact?${qs}`, { method: 'GET' });
+			const result = await res.json();
 
-		const result = await submitContact(
-			{ status: 'idle', message: '', errors: {} },
-			formData,
-		);
+			setPending(false);
 
-		setPending(false);
-
-		if (result.status === 'success') {
-			setSuccessMessage(result.message);
-		} else {
-			if (result.errors.name || result.errors.phone) {
-				setErrors(prev => ({
-					...prev,
-					...result.errors,
-				}));
+			if (result.status === 'success') {
+				setSuccessMessage(result.message);
+			} else {
+				if (result.errors.name || result.errors.phone) {
+					setErrors(prev => ({
+						...prev,
+						...result.errors,
+					}));
+				}
+				if (result.message) {
+					setServerError(result.message);
+				}
 			}
-			if (result.message) {
-				setServerError(result.message);
-			}
+		} catch (_e) {
+			setPending(false);
+			setServerError(
+				'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
+			);
 		}
 	};
 
@@ -125,6 +130,16 @@ export function ContactForm() {
 
 	return (
 		<form onSubmit={handleSubmit} className={styles.form} noValidate>
+			{/* ── Honeypot: hidden field bots auto-fill, humans don't see ── */}
+			<input
+				type='text'
+				name='_url'
+				tabIndex={-1}
+				autoComplete='off'
+				style={{ position: 'absolute', left: '-9999px', opacity: 0, height: 0, width: 0 }}
+				aria-hidden='true'
+			/>
+
 			<div className={styles.formFields}>
 				<div className={styles.field}>
 					<label htmlFor='contact-name' className={styles.label}>
