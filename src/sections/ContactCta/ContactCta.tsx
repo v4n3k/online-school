@@ -1,6 +1,7 @@
 import { Container, SlideUp } from '@/components';
 import { CHANNELS } from '@/data';
 import { ContactForm } from './ContactForm';
+import { ChannelsObserver } from './ChannelsObserver';
 import styles from './ContactCta.module.css';
 
 export function ContactCta() {
@@ -20,37 +21,36 @@ export function ContactCta() {
 
 					<div className={styles.divider}>
 						<span className={styles.dividerLine} />
-						<span className={styles.dividerText}>Или напишите в мессенджер</span>
+						<span className={styles.dividerText}>
+							Или напишите в мессенджер
+						</span>
 						<span className={styles.dividerLine} />
 					</div>
 
-					<div className={styles.channels}>
-						<div className={styles.channelRow}>
-							{CHANNELS.map(ch => {
-								const Icon = ch.Icon;
-								return (
-									<a
-										key={ch.href}
-										href={ch.href}
-										target='_blank'
-										rel='noopener noreferrer'
-										className={styles.channel}
-									>
-										<span className={styles.channelIcon}>
-											<Icon
-												className={
-													ch.label === 'Telegram'
-														? styles.iconTelegram
-														: undefined
-												}
-											/>
-										</span>
-										<span className={styles.channelLabel}>{ch.label}</span>
-									</a>
-								);
-							})}
+					<ChannelsObserver>
+						<div className={styles.channels}>
+							<div className={styles.channelRow}>
+								{CHANNELS.map(ch => {
+									const Icon = ch.Icon;
+									return (
+										<a
+											key={ch.href}
+											href={ch.href}
+											target='_blank'
+											rel='noopener noreferrer'
+											className={styles.channel}
+											data-label={ch.label}
+										>
+											<span className={styles.channelIcon}>
+												<Icon />
+											</span>
+											<span className={styles.channelLabel}>{ch.label}</span>
+										</a>
+									);
+								})}
+							</div>
 						</div>
-					</div>
+					</ChannelsObserver>
 				</div>
 			</Container>
 		</SlideUp>
