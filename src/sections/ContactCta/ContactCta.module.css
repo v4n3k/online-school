@@ -263,9 +263,25 @@
 	padding: 12px 20px 12px 12px;
 	text-decoration: none;
 	color: inherit;
+	animation: channelFadeIn 0.5s ease-out both;
 	transition:
 		background 0.15s ease,
 		transform 0.15s ease;
+}
+
+.channel:nth-child(1) { animation-delay: 0s; }
+.channel:nth-child(2) { animation-delay: 0.2s; }
+.channel:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes channelFadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 @media (hover: hover) and (pointer: fine) {
