@@ -2,6 +2,7 @@
 'use no memo';
 
 import { Button, Container, Dots, SectionHeading, SlideUp } from '@/components';
+import { PLANS } from '@/data';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
@@ -10,47 +11,6 @@ import 'swiper/css/navigation';
 import { Autoplay, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import styles from './Pricing.module.css';
-
-const PLANS = [
-	{
-		name: 'Разовое занятие',
-		price: '1890 ₽',
-		period: 'за час',
-		desc: 'Подходит, чтобы попробовать и закрыть конкретную тему.',
-		features: [
-			'1 занятие один на один',
-			'Проверка домашнего задания',
-			'Обратная связь в чате',
-		],
-	},
-	{
-		name: 'Оптимум',
-		price: '6500 ₽',
-		period: 'в месяц · 4 занятия',
-		desc: 'Самый популярный формат регулярной подготовки.',
-		featured: true,
-		features: [
-			'4 занятия по 60 минут',
-			'Индивидуальная программа',
-			'Отчёт для родителей раз в неделю',
-			'Личный куратор в чате',
-			'Пробники в формате ОГЭ и ЕГЭ',
-		],
-	},
-	{
-		name: 'Максимум',
-		price: '11 000 ₽',
-		period: 'в месяц · 8 занятий',
-		desc: 'Интенсивная подготовка к ОГЭ, ЕГЭ и олимпиадам.',
-		features: [
-			'8 занятий по 60 минут',
-			'Всё из тарифа «Оптимум»',
-			'Интенсив перед экзаменами',
-			'Олимпиадная подготовка',
-			'Дополнительный час по запросу',
-		],
-	},
-];
 
 export function Pricing() {
 	const plans = [...PLANS, ...PLANS];

@@ -4,10 +4,10 @@
 }
 
 .slider {
-  position: relative;
-  padding-top: 26px;
-  overflow-x: clip;
-  overflow-y: visible;
+	position: relative;
+	padding-top: 26px;
+	overflow-x: clip;
+	overflow-y: visible;
 }
 
 .slide {
@@ -98,6 +98,7 @@
 .period {
 	font-size: 0.9rem;
 	font-weight: 500;
+	letter-spacing: normal;
 	color: var(--muted);
 }
 
@@ -147,5 +148,10 @@
 @media (max-width: 560px) {
 	.section {
 		padding-block: var(--section-y-mobile);
+	}
+
+	.price {
+		display: flex;
+		flex-direction: column;
 	}
 }
