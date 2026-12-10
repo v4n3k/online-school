@@ -218,3 +218,23 @@
 		right: 4px;
 	}
 }
+
+@media (max-width: 560px) {
+	.arrow:first-of-type {
+		left: -4px;
+	}
+
+	.arrow:last-of-type {
+		right: -4px;
+	}
+}
+
+@media (max-width: 440px) {
+	.arrow:first-of-type {
+		left: -8px;
+	}
+
+	.arrow:last-of-type {
+		right: -8px;
+	}
+}
