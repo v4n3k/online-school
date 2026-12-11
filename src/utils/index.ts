@@ -6,6 +6,7 @@ export {
 
 export {
 	formatDays,
+	formatExamDate,
 	getRemainingDays,
 	pluralDays,
 } from './date';
