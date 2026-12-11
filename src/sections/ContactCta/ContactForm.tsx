@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import clsx from 'clsx';
+import { useState } from 'react';
 import styles from './ContactCta.module.css';
 
 function validateName(value: string): string | undefined {
@@ -73,12 +73,21 @@ export function ContactForm() {
 
 		setPending(true);
 
+		let examDir = '';
+		let examSubj = '';
+		try {
+			examDir = sessionStorage.getItem('exam_direction') ?? '';
+			examSubj = sessionStorage.getItem('exam_subject') ?? '';
+		} catch {}
+
 		try {
 			const qs = new URLSearchParams({
 				name: name.trim(),
 				phone: phone.trim(),
 				_t: String(Date.now()),
 			});
+			if (examDir) qs.set('direction', examDir);
+			if (examSubj) qs.set('subject', examSubj);
 			const res = await fetch(`/api/contact?${qs}`, { method: 'GET' });
 			const result = await res.json();
 
@@ -130,13 +139,18 @@ export function ContactForm() {
 
 	return (
 		<form onSubmit={handleSubmit} className={styles.form} noValidate>
-			{/* ── Honeypot: hidden field bots auto-fill, humans don't see ── */}
 			<input
 				type='text'
 				name='_url'
 				tabIndex={-1}
 				autoComplete='off'
-				style={{ position: 'absolute', left: '-9999px', opacity: 0, height: 0, width: 0 }}
+				style={{
+					position: 'absolute',
+					left: '-9999px',
+					opacity: 0,
+					height: 0,
+					width: 0,
+				}}
 				aria-hidden='true'
 			/>
 
@@ -153,7 +167,10 @@ export function ContactForm() {
 						type='text'
 						placeholder='Имя'
 						autoComplete='name'
-						className={clsx(styles.input, touched.name && errors.name && styles.inputError)}
+						className={clsx(
+							styles.input,
+							touched.name && errors.name && styles.inputError,
+						)}
 						disabled={pending}
 					/>
 					{touched.name && errors.name && (
@@ -174,7 +191,10 @@ export function ContactForm() {
 						placeholder='+7 999 999-99-99'
 						autoComplete='tel'
 						inputMode='tel'
-						className={clsx(styles.input, touched.phone && errors.phone && styles.inputError)}
+						className={clsx(
+							styles.input,
+							touched.phone && errors.phone && styles.inputError,
+						)}
 						disabled={pending}
 					/>
 					{touched.phone && errors.phone && (
@@ -183,15 +203,9 @@ export function ContactForm() {
 				</div>
 			</div>
 
-			{serverError && (
-				<p className={styles.formError}>{serverError}</p>
-			)}
+			{serverError && <p className={styles.formError}>{serverError}</p>}
 
-			<button
-				type='submit'
-				className={styles.submitBtn}
-				disabled={pending}
-			>
+			<button type='submit' className={styles.submitBtn} disabled={pending}>
 				{pending ? (
 					<span className={styles.submitLoading}>
 						<svg

@@ -2,6 +2,7 @@ import { FAQ_ITEMS } from '@/data';
 import {
 	Advantages,
 	ContactCta,
+	ExamCountdown,
 	Faq,
 	Footer,
 	Formats,
@@ -20,6 +21,7 @@ export default function Home() {
 				<Advantages />
 				<Programs />
 				<Formats />
+				<ExamCountdown />
 				{/* <Teachers /> */}
 				<Pricing />
 				{/* <Reviews /> */}

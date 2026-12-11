@@ -1,5 +1,6 @@
 export { Advantages } from "./Advantages/Advantages";
 export { ContactCta } from "./ContactCta/ContactCta";
+export { ExamCountdown } from "./ExamCountdown/ExamCountdown";
 export { Faq } from "./Faq/Faq";
 export { Footer } from "./Footer/Footer";
 export { Formats } from "./Formats/Formats";
