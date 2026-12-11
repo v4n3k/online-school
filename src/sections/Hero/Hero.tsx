@@ -21,7 +21,7 @@ export function Hero() {
 					<h1 className={styles.title}>
 						Готовим к ОГЭ, ЕГЭ и олимпиадам так, что{' '}
 						<span className={styles.accent}>результат виден</span> с первой
-						четверти
+						недели подготовки
 					</h1>
 					<p className={styles.subtitle}>
 						Математика, физика, информатика, английский и другие предметы ОГЭ и
