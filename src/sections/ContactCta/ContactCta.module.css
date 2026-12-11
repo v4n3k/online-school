@@ -257,13 +257,13 @@
 	padding: 12px 20px 12px 12px;
 	text-decoration: none;
 	color: inherit;
+	opacity: 0;
 	transition:
 		background 0.15s ease,
 		transform 0.15s ease;
 }
 
 [data-ch-visible="true"] .channel {
-	opacity: 0;
 	animation: channelFadeIn 0.5s ease-out both;
 }
 
