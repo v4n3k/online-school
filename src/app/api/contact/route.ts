@@ -10,7 +10,6 @@ const noCacheHeaders = {
 	'Cache-Control': 'no-store, max-age=0',
 };
 
-// ── In-memory rate limiter ───────────────────────────────────────────
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(ip: string): {
@@ -49,17 +48,14 @@ export async function OPTIONS() {
 export async function GET(request: Request) {
 	const url = new URL(request.url);
 
-	// ── Honeypot ─────────────────────────────────────────────────────
 	const honeypot = url.searchParams.get('_url') ?? '';
 	if (honeypot) {
-		// Silently pretend it succeeded — bot gets no signal
 		return Response.json(
 			{ status: 'success', message: 'Спасибо!', errors: {} },
 			{ headers: { ...noCacheHeaders, ...corsHeaders } },
 		);
 	}
 
-	// ── Timestamp check ──────────────────────────────────────────────
 	const ts = Number(url.searchParams.get('_t'));
 	const now = Date.now();
 	if (!ts || now - ts > oneMinuteMs * 5 || ts > now + 10_000) {
@@ -73,10 +69,10 @@ export async function GET(request: Request) {
 		);
 	}
 
-	// ── Rate limit ───────────────────────────────────────────────────
-	const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-		?? request.headers.get('x-real-ip')
-		?? 'unknown';
+	const ip =
+		request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+		request.headers.get('x-real-ip') ??
+		'unknown';
 
 	const rl = checkRateLimit(ip);
 	if (!rl.allowed) {
@@ -91,13 +87,13 @@ export async function GET(request: Request) {
 		);
 	}
 
-	// ── Validate ─────────────────────────────────────────────────────
 	const name = url.searchParams.get('name') ?? '';
 	const phone = url.searchParams.get('phone') ?? '';
 
 	const errors: { name?: string; phone?: string } = {};
 	if (!name.trim()) errors.name = 'Укажите имя';
-	else if (name.trim().length < 2) errors.name = 'Имя должно содержать хотя бы 2 символа';
+	else if (name.trim().length < 2)
+		errors.name = 'Имя должно содержать хотя бы 2 символа';
 	else if (!/^[а-яёА-ЯЁ\s-]+$/.test(name.trim()))
 		errors.name = 'Имя может содержать только буквы, пробел и дефис';
 
@@ -113,7 +109,6 @@ export async function GET(request: Request) {
 		);
 	}
 
-	// ── Send to Telegram ─────────────────────────────────────────────
 	const botToken = process.env.TELEGRAM_BOT_TOKEN;
 	const chatId = process.env.TELEGRAM_CHAT_ID;
 
@@ -130,11 +125,11 @@ export async function GET(request: Request) {
 		);
 	}
 
-	// Format phone to +7 XXX XXX-XX-XX
 	const digits = cleanedPhone.replace(/\D/g, '');
-	const formattedPhone = digits.length >= 11
-		? `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`
-		: phone;
+	const formattedPhone =
+		digits.length >= 11
+			? `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`
+			: phone;
 
 	try {
 		const text = [

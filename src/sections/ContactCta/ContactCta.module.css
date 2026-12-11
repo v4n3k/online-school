@@ -27,8 +27,6 @@
 	margin: 0 auto 32px;
 }
 
-/* ── Form ── */
-
 .form {
 	position: relative;
 	max-width: 600px;
@@ -147,8 +145,6 @@
 	}
 }
 
-/* ── Success state ── */
-
 .formSuccess {
 	position: relative;
 	max-width: 480px;
@@ -213,8 +209,6 @@
 	line-height: 1.6;
 	margin: 0;
 }
-
-/* ── Divider ── */
 
 .divider {
 	position: relative;
