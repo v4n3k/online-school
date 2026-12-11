@@ -3,9 +3,11 @@
 import { Container, SectionHeading, SlideUp } from '@/components';
 import type { DirectionId } from '@/data/exams';
 import { EXAM_CONFIG } from '@/data/exams';
+import { useReveal } from '@/hooks/useReveal';
 import {
 	findSubjectDate,
 	formatDays,
+	formatExamDate,
 	getDirectionLabel,
 	getRemainingDays,
 	getSubjectLabelDative,
@@ -20,7 +22,8 @@ export function ExamCountdown() {
 
 	const [direction, setDirection] = useState<DirectionId>('oge');
 	const [subjectId, setSubjectId] = useState<string>('rus');
-	const [animateDigits, setAnimateDigits] = useState(false);
+	const [displayDays, setDisplayDays] = useState<number>(0);
+	const { ref: revealRef, visible } = useReveal({ threshold: 0.3 });
 
 	const dirConfig = EXAM_CONFIG.find(d => d.id === direction);
 	const availableSubjects = dirConfig?.subjects ?? [];
@@ -37,13 +40,31 @@ export function ExamCountdown() {
 
 	const prevRemaining = useRef(remainingDays);
 	useEffect(() => {
-		if (prevRemaining.current !== remainingDays && remainingDays !== null) {
-			setAnimateDigits(true);
-			const timer = setTimeout(() => setAnimateDigits(false), 500);
-			prevRemaining.current = remainingDays;
-			return () => clearTimeout(timer);
-		}
-	}, [remainingDays]);
+		if (!visible || remainingDays === null) return;
+
+		prevRemaining.current = remainingDays;
+		setDisplayDays(0);
+
+		const duration = 1200;
+		const startTime = performance.now();
+		const startValue = 0;
+		const endValue = remainingDays;
+
+		const raf = requestAnimationFrame(function animate(now) {
+			const elapsed = now - startTime;
+			const progress = Math.min(elapsed / duration, 1);
+			const eased = 1 - Math.pow(1 - progress, 3);
+			const current = Math.round(startValue + (endValue - startValue) * eased);
+
+			setDisplayDays(current);
+
+			if (progress < 1) {
+				requestAnimationFrame(animate);
+			}
+		});
+
+		return () => cancelAnimationFrame(raf);
+	}, [visible, remainingDays]);
 
 	const handleDirectionChange = (dir: DirectionId) => {
 		if (dir === direction) return;
@@ -130,7 +151,7 @@ export function ExamCountdown() {
 						</div>
 					</div>
 
-					<div className={styles.timer}>
+					<div ref={revealRef} className={styles.timer}>
 						{timerLabelText && (
 							<p className={styles.timerLabel}>{timerLabelText}</p>
 						)}
@@ -158,34 +179,19 @@ export function ExamCountdown() {
 						{isFuture && (
 							<>
 								<div className={styles.timerValue}>
-									<span
-										className={clsx(
-											styles.digit,
-											animateDigits && styles.digitAnimate,
-										)}
-									>
-										{formatDays(remainingDays!)}
+									<span className={styles.digit}>
+										{formatDays(displayDays)}
 									</span>
 									<span className={styles.timerUnit}>
-										{pluralDays(remainingDays!)}
+										{pluralDays(displayDays)}
 									</span>
 								</div>
+								{examDateInfo?.date && (
+									<p className={styles.timerDate}>
+										{formatExamDate(examDateInfo.date)}
+									</p>
+								)}
 							</>
-						)}
-
-						{examDateInfo && examDateInfo.date && (
-							<div className={styles.dateMeta}>
-								<span className={styles.dateSource}>{examDateInfo.source}</span>
-								<span
-									className={clsx(
-										styles.dateStatus,
-										examDateInfo.confirmed && styles.confirmed,
-										!examDateInfo.confirmed && styles.unconfirmed,
-									)}
-								>
-									{examDateInfo.confirmed ? 'Подтверждено' : 'Не подтверждено'}
-								</span>
-							</div>
 						)}
 
 						<p className={styles.timerSubtext}>

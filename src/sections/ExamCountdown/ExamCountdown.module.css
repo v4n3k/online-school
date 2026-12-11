@@ -129,41 +129,6 @@
 	background: var(--bg);
 }
 
-.dateMeta {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 8px;
-	font-size: 0.78rem;
-	color: var(--muted);
-}
-
-.dateSource {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-}
-
-.dateStatus {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	padding: 2px 10px;
-	border-radius: 999px;
-	font-size: 0.72rem;
-	font-weight: 600;
-}
-
-.confirmed {
-	background: rgba(22, 163, 74, 0.12);
-	color: var(--success);
-}
-
-.unconfirmed {
-	background: rgba(245, 158, 11, 0.12);
-	color: var(--accent);
-}
-
 .timer {
 	text-align: center;
 	padding: 24px 0 0;
@@ -206,29 +171,6 @@
 		opacity 0.3s ease;
 }
 
-.digitAnimate {
-	animation: digitPop 0.4s ease-out both;
-}
-
-@keyframes digitPop {
-	0% {
-		transform: scale(1);
-		opacity: 1;
-	}
-	30% {
-		transform: scale(1.2);
-		opacity: 0.6;
-	}
-	60% {
-		transform: scale(0.85);
-		opacity: 0.8;
-	}
-	100% {
-		transform: scale(1);
-		opacity: 1;
-	}
-}
-
 .timerUnit {
 	font-size: clamp(1.3rem, 4vw, 1.8rem);
 	font-weight: 700;
@@ -242,6 +184,13 @@
 	font-family: var(--font-heading);
 	color: var(--muted);
 	margin-bottom: 8px;
+}
+
+.timerDate {
+	font-size: clamp(1rem, 2.5vw, 1.15rem);
+	color: var(--muted);
+	margin: 4px 0 12px;
+	line-height: 1.4;
 }
 
 .timerSubtext {
@@ -262,7 +211,7 @@
 	background: var(--primary);
 	color: #fff;
 	font-weight: 700;
-	font-size: 1.05rem;
+	font-size: 0.95rem;
 	font-family: inherit;
 	border: none;
 	cursor: pointer;
@@ -286,14 +235,6 @@
 .cta:focus-visible {
 	outline: 3px solid var(--primary);
 	outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.digitAnimate {
-		animation: none;
-		opacity: 1;
-		transform: none;
-	}
 }
 
 @media (max-width: 720px) {
