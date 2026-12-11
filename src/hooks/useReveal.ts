@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 
 export type UseRevealOptions = {
 	threshold?: number;
+	rootMargin?: string;
 };
 
 export function useReveal(options: UseRevealOptions = {}) {
-	const { threshold = 0.2 } = options;
+	const { threshold = 0.2, rootMargin } = options;
 	const ref = useRef<HTMLDivElement>(null);
 	const [visible, setVisible] = useState(false);
 
@@ -27,7 +28,7 @@ export function useReveal(options: UseRevealOptions = {}) {
 					observer.unobserve(el);
 				}
 			},
-			{ threshold },
+			{ threshold, rootMargin },
 		);
 
 		observer.observe(el);
