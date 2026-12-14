@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 		type: 'website',
 		images: [
 			{
-				url: '/og-image.png',
+				url: '/og-image.png?v=2',
 				width: 1200,
 				height: 630,
 				alt:
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 		card: 'summary_large_image',
 		title: 'Онлайн-школа «Азимут»',
 		description: 'Подготовка к ОГЭ, ЕГЭ и олимпиадам для учеников 5–11 классов.',
-		images: ['/og-image.png'],
+		images: ['/og-image.png?v=2'],
 	},
 };
 
