@@ -10,6 +10,7 @@ import {
 	Hero,
 	Pricing,
 	Programs,
+	Teachers,
 } from '@/sections';
 
 export default function Home() {
@@ -22,7 +23,7 @@ export default function Home() {
 				<Programs />
 				<Formats />
 				<ExamCountdown />
-				{/* <Teachers /> */}
+				<Teachers />
 				<Pricing />
 				{/* <Reviews /> */}
 				<Faq />
