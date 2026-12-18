@@ -5,7 +5,6 @@ import {
 	ExamCountdown,
 	Faq,
 	Footer,
-	Formats,
 	Header,
 	Hero,
 	Pricing,
@@ -21,7 +20,7 @@ export default function Home() {
 				<Hero />
 				<Advantages />
 				<Programs />
-				<Formats />
+				{/* <Formats /> */}
 				<ExamCountdown />
 				<Teachers />
 				<Pricing />
