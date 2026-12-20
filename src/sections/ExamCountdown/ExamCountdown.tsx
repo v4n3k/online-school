@@ -1,102 +1,52 @@
 'use client';
 
 import { Container, SectionHeading, SlideUp } from '@/components';
-import type { DirectionId } from '@/data/exams';
 import { EXAM_CONFIG } from '@/data/exams';
 import { useReveal } from '@/hooks/useReveal';
-import {
-	findSubjectDate,
-	formatDays,
-	formatExamDate,
-	getDirectionLabel,
-	getRemainingDays,
-	getSubjectLabelDative,
-	pluralDays,
-} from '@/utils';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { formatExamDate, getRemainingDays, pluralDays } from '@/lib/date';
 import clsx from 'clsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import styles from './ExamCountdown.module.css';
+
+const subscribe = () => () => {};
+
+function CountdownValue({ days, visible }: { days: number; visible: boolean }) {
+	const [displayDays, setDisplayDays] = useState(0);
+	const reducedMotion = useReducedMotion();
+
+	useEffect(() => {
+		if (!visible || reducedMotion) return;
+		const start = performance.now();
+		let frame = requestAnimationFrame(animate);
+
+		function animate(now: number) {
+			const progress = Math.min(Math.max(now - start, 0) / 1200, 1);
+			setDisplayDays(Math.round(days * (1 - Math.pow(1 - progress, 3))));
+			if (progress < 1) frame = requestAnimationFrame(animate);
+		}
+
+		return () => cancelAnimationFrame(frame);
+	}, [visible, reducedMotion, days]);
+
+	const value = reducedMotion ? days : displayDays;
+	return (
+		<div className={styles.timerValue}>
+			<span className={styles.digit}>{value}</span>
+			<span className={styles.timerUnit}>{pluralDays(value)}</span>
+		</div>
+	);
+}
 
 export function ExamCountdown() {
 	const baseId = useId();
-
-	const [direction, setDirection] = useState<DirectionId>('oge');
-	const [subjectId, setSubjectId] = useState<string>('rus');
-	const [displayDays, setDisplayDays] = useState<number>(0);
+	const [direction, setDirection] = useState(EXAM_CONFIG[0]);
+	const [subjectId, setSubjectId] = useState('rus');
 	const { ref: revealRef, visible } = useReveal({ threshold: 0.3 });
-
-	const dirConfig = EXAM_CONFIG.find(d => d.id === direction);
-	const availableSubjects = dirConfig?.subjects ?? [];
-
-	const subjectLabelDative = subjectId
-		? getSubjectLabelDative(direction, subjectId)
-		: null;
-
-	const examDateInfo = subjectId ? findSubjectDate(direction, subjectId) : null;
-
-	const remainingDays = examDateInfo?.date
-		? getRemainingDays(examDateInfo.date)
-		: null;
-
-	const prevRemaining = useRef(remainingDays);
-	useEffect(() => {
-		if (!visible || remainingDays === null) return;
-
-		prevRemaining.current = remainingDays;
-		setDisplayDays(0);
-
-		const duration = 1200;
-		const startTime = performance.now();
-		const startValue = 0;
-		const endValue = remainingDays;
-
-		const raf = requestAnimationFrame(function animate(now) {
-			const elapsed = now - startTime;
-			const progress = Math.min(elapsed / duration, 1);
-			const eased = 1 - Math.pow(1 - progress, 3);
-			const current = Math.round(startValue + (endValue - startValue) * eased);
-
-			setDisplayDays(current);
-
-			if (progress < 1) {
-				requestAnimationFrame(animate);
-			}
-		});
-
-		return () => cancelAnimationFrame(raf);
-	}, [visible, remainingDays]);
-
-	const handleDirectionChange = (dir: DirectionId) => {
-		if (dir === direction) return;
-		setDirection(dir);
-		setSubjectId('rus');
-	};
-
-	const handleSubjectChange = (value: string) => {
-		setSubjectId(value);
-	};
-
-	const handleCtaClick = () => {
-		try {
-			sessionStorage.setItem('exam_direction', direction);
-			sessionStorage.setItem(
-				'exam_subject',
-				subjectLabelDative ?? getDirectionLabel(direction),
-			);
-		} catch {}
-	};
-
-	const hasSelection = subjectId !== '';
-	const noDate = hasSelection && examDateInfo?.date === null;
-	const isPast =
-		hasSelection && !noDate && remainingDays !== null && remainingDays <= 0;
-	const isFuture =
-		hasSelection && !noDate && remainingDays !== null && remainingDays > 0;
-
-	const timerLabelText =
-		subjectId && subjectLabelDative
-			? `До ${getDirectionLabel(direction)} по ${subjectLabelDative} осталось`
-			: null;
+	const subject = direction.subjects.find(item => item.id === subjectId) ?? direction.subjects[0];
+	const { date } = subject.examDate;
+	// The static page cannot know the visitor's calendar day until hydration.
+	const remainingDays = useSyncExternalStore(subscribe, () => getRemainingDays(date), () => null);
 
 	return (
 		<SlideUp className={styles.section} id='exam-countdown'>
@@ -114,13 +64,17 @@ export function ExamCountdown() {
 								key={dir.id}
 								type='button'
 								role='tab'
-								aria-selected={direction === dir.id}
+								aria-selected={direction.id === dir.id}
 								aria-controls={`${baseId}-panel`}
 								className={clsx(
 									styles.tab,
-									direction === dir.id && styles.tabActive,
+									direction.id === dir.id && styles.tabActive,
 								)}
-								onClick={() => handleDirectionChange(dir.id)}
+								onClick={() => {
+									if (direction.id === dir.id) return;
+									setDirection(dir);
+									setSubjectId('rus');
+								}}
 							>
 								{dir.label}
 							</button>
@@ -139,10 +93,10 @@ export function ExamCountdown() {
 							<select
 								id={`${baseId}-subject`}
 								className={styles.select}
-								value={subjectId}
-								onChange={e => handleSubjectChange(e.target.value)}
+								value={subject.id}
+								onChange={e => setSubjectId(e.target.value)}
 							>
-								{availableSubjects.map(s => (
+								{direction.subjects.map(s => (
 									<option key={s.id} value={s.id}>
 										{s.label}
 									</option>
@@ -152,45 +106,23 @@ export function ExamCountdown() {
 					</div>
 
 					<div ref={revealRef} className={styles.timer}>
-						{timerLabelText && (
-							<p className={styles.timerLabel}>{timerLabelText}</p>
-						)}
-
-						{!hasSelection && <div className={styles.timerEmpty}>—</div>}
-
-						{noDate && (
+						<p className={styles.timerLabel}>
+							До {direction.label} по {subject.labelDative} осталось
+						</p>
+						{!date ? (
+							<p className={styles.timerSubtext}>Дата уточняется</p>
+						) : remainingDays !== null && remainingDays <= 0 ? (
+							<div className={styles.timerValue}>
+								<span className={styles.timerEmpty}>
+									Экзамен {remainingDays === 0 ? 'сегодня' : 'прошёл'}
+								</span>
+							</div>
+						) : (
 							<>
-								<div className={styles.timerEmpty}>—</div>
-								<p className={styles.timerSubtext}>Дата уточняется</p>
-							</>
-						)}
-
-						{isPast && examDateInfo?.date && (
-							<>
-								<div className={styles.timerValue}>
-									<span className={styles.timerEmpty}>
-										Экзамен
-										{remainingDays === 0 ? ' сегодня' : ' прошёл'}
-									</span>
-								</div>
-							</>
-						)}
-
-						{isFuture && (
-							<>
-								<div className={styles.timerValue}>
-									<span className={styles.digit}>
-										{formatDays(displayDays)}
-									</span>
-									<span className={styles.timerUnit}>
-										{pluralDays(displayDays)}
-									</span>
-								</div>
-								{examDateInfo?.date && (
-									<p className={styles.timerDate}>
-										{formatExamDate(examDateInfo.date)}
-									</p>
+								{remainingDays !== null && (
+									<CountdownValue key={date} days={remainingDays} visible={visible} />
 								)}
+								<p className={styles.timerDate}>{formatExamDate(date)}</p>
 							</>
 						)}
 
@@ -200,13 +132,7 @@ export function ExamCountdown() {
 					</div>
 
 					<div style={{ textAlign: 'center', marginTop: 28 }}>
-						<a
-							href='#contacts'
-							className={styles.cta}
-							onClick={handleCtaClick}
-							data-direction={direction}
-							data-subject={subjectLabelDative ?? ''}
-						>
+						<a href='#contacts' className={styles.cta}>
 							Подобрать программу подготовки
 						</a>
 					</div>

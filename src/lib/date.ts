@@ -15,16 +15,11 @@ export function pluralDays(n: number): string {
 	return 'дней';
 }
 
-export function formatDays(days: number): string {
-	if (days < 0) return '0';
-	if (days === 0) return '0';
-	return String(days);
-}
-
 export function formatExamDate(dateString: string): string {
 	const date = new Date(dateString);
 	return date
 		.toLocaleDateString('ru-RU', {
+			timeZone: 'UTC',
 			day: 'numeric',
 			month: 'long',
 			year: 'numeric',
