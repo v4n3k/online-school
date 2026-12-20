@@ -1,6 +1,7 @@
 .hero {
 	position: relative;
 	overflow: hidden;
+	overflow-anchor: none;
 	background: linear-gradient(90deg, var(--primary) 0%, #7c3aed 100%);
 	padding: 96px 0 80px;
 	color: #fff;

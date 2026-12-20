@@ -52,7 +52,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
 	return (
 		<html lang='ru' className={`${onest.variable} ${manrope.variable}`}>
-			<body>
+			<body id='top'>
 				<YandexMetrica />
 				<a href='#main' className='skip-link'>
 					Перейти к содержимому

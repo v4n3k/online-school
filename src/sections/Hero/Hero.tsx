@@ -10,7 +10,7 @@ const HERO_STATS = [
 
 export function Hero() {
 	return (
-		<section className={styles.hero} id='top'>
+		<section className={styles.hero}>
 			<div className={`${styles.bg} decor`} aria-hidden='true'>
 				<div className={styles.blob} />
 			</div>
