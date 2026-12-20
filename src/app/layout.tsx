@@ -5,12 +5,13 @@ import './globals.css';
 
 const onest = Onest({
 	subsets: ['latin', 'cyrillic'],
-	weight: ['600', '700', '800'],
+	display: 'optional',
 	variable: '--font-heading',
 });
 
 const manrope = Manrope({
 	subsets: ['latin', 'cyrillic'],
+	display: 'optional',
 	variable: '--font-body',
 });
 
