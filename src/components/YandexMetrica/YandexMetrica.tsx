@@ -5,7 +5,7 @@ import Script from 'next/script';
 const COUNTER_ID = process.env.NEXT_PUBLIC_YM_COUNTER_ID;
 
 export function YandexMetrica() {
-	if (!COUNTER_ID) {
+	if (!COUNTER_ID || !/^\d+$/.test(COUNTER_ID)) {
 		return null;
 	}
 
@@ -35,6 +35,8 @@ export function YandexMetrica() {
 			/>
 			<noscript>
 				<div>
+					{/* The tracking pixel must work without JavaScript. */}
+					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img
 						src={`https://mc.yandex.ru/watch/${COUNTER_ID}`}
 						style={{ position: 'absolute', left: '-9999px' }}

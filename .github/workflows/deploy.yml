@@ -2,66 +2,65 @@ name: Deploy Next.js to VPS
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azimut-school-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
+      - run: npm run lint
+      - name: Check types and deployment script
+        run: |
+          bash -n deploy/activate.sh
+          npx next typegen
+          npx tsc --noEmit --incremental false
 
-      - name: Build Next.js app
+      - name: Build Next.js
         run: npm run build
         env:
+          NEXT_PUBLIC_YM_COUNTER_ID: ${{ vars.NEXT_PUBLIC_YM_COUNTER_ID }}
+
+      - name: Upload and activate release
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
-      - name: Create production .env.local
         run: |
-          cat > .env.local << 'ENVEOF'
-          TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID=${{ secrets.TELEGRAM_CHAT_ID }}
-          NEXT_PUBLIC_YM_COUNTER_ID=${{ vars.NEXT_PUBLIC_YM_COUNTER_ID }}
-          ENVEOF
-
-      - name: Setup SSH key
-        run: |
+          set -euo pipefail
+          : "${TELEGRAM_BOT_TOKEN:?}" "${TELEGRAM_CHAT_ID:?}"
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.SSH_PORT || '22' }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
-
-      - name: Rsync files to server
-        run: |
-          rsync -avz --delete \
-            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT || '22' }}" \
-            --exclude '.git/' \
-            --exclude '.github/' \
-            --exclude '.next/cache/' \
-            --exclude 'node_modules/' \
-            . ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/azimut-school/
-
-      - name: Install deps & restart app on server
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT || '22' }} \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            'export NVM_DIR="$HOME/.nvm" && \
-             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
-             cd /var/www/azimut-school && \
-             npm ci --omit=dev && \
-             pm2 delete azimut-school 2>/dev/null; \
-             pm2 start npm --name azimut-school -- start -- -p 3000 && \
-             pm2 save'
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          target="$SSH_USER@$SSH_HOST"
+          remote=(ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$target")
+          release_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          root=/var/www/azimut-school
+          release="$root/releases/$release_id"
+          "${remote[@]}" "mkdir -p '$root/releases' && mkdir '$release'"
+          rsync -az --exclude='/.next/cache/' \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            .next public package.json package-lock.json next.config.ts deploy/activate.sh \
+            "$target:$release/"
+          printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n' \
+            "$TELEGRAM_BOT_TOKEN" "$TELEGRAM_CHAT_ID" |
+            "${remote[@]}" "umask 077 && cat > '$release/.env.local'"
+          "${remote[@]}" "bash '$release/activate.sh'"
