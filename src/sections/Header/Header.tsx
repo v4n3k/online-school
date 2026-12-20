@@ -19,17 +19,20 @@ export const Header = () => {
 
 	useEffect(() => {
 		if (!open) return;
-		const scrollY = window.scrollY;
-		document.body.style.position = 'fixed';
-		document.body.style.top = `-${scrollY}px`;
-		document.body.style.left = '0';
-		document.body.style.right = '0';
+		const viewport = window.matchMedia('(max-width: 1200px)');
+		const closeOnDesktop = () => {
+			if (!viewport.matches) setOpen(false);
+		};
+		const root = document.documentElement;
+		const overflow = root.style.overflow;
+		// Keep the viewport as the sticky header's scroll container.
+		root.style.overflow = 'hidden';
+		viewport.addEventListener('change', closeOnDesktop);
+		menuRef.current?.querySelector('a')?.focus({ preventScroll: true });
+
 		return () => {
-			document.body.style.position = '';
-			document.body.style.top = '';
-			document.body.style.left = '';
-			document.body.style.right = '';
-			window.scrollTo(0, scrollY);
+			viewport.removeEventListener('change', closeOnDesktop);
+			root.style.overflow = overflow;
 		};
 	}, [open]);
 
@@ -60,7 +63,7 @@ export const Header = () => {
 				menu.querySelectorAll<HTMLElement>(
 					'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
 				),
-			);
+			).filter(element => element.getClientRects().length > 0);
 			if (focusables.length === 0) return;
 			const first = focusables[0];
 			const last = focusables[focusables.length - 1];
@@ -161,7 +164,10 @@ export const Header = () => {
 								open ? styles.backdropOpen : ''
 							}`}
 							aria-label='Закрыть меню'
-							onClick={() => setOpen(false)}
+							onClick={() => {
+								setOpen(false);
+								burgerRef.current?.focus({ preventScroll: true });
+							}}
 						/>
 						<div
 							id='mobile-menu'
