@@ -1,122 +1,87 @@
 'use client';
 
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+	CONTACT_FAILURE,
+	MAX_NAME_LENGTH,
+	MAX_PHONE_LENGTH,
+	isContactResponse,
+	validateContact,
+	type ContactFields,
+	type ContactResponse,
+} from '@/lib/contact';
 import styles from './ContactCta.module.css';
 
-function validateName(value: string): string | undefined {
-	if (!value.trim()) return 'Укажите имя';
-	if (value.trim().length < 2) return 'Имя должно содержать хотя бы 2 символа';
-	if (!/^[а-яёА-ЯЁ\s-]+$/.test(value.trim()))
-		return 'Имя может содержать только буквы, пробел и дефис';
-	return undefined;
+type Submission = { status: 'idle' } | { status: 'pending' } | ContactResponse;
+
+async function sendContact(
+	fields: ContactFields,
+	trap: FormDataEntryValue | null,
+): Promise<ContactResponse> {
+	const response = await fetch('/api/contact', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ ...fields, _url: trap }),
+	});
+
+	if (response.status === 429) {
+		return { status: 'error', message: 'Слишком много заявок. Попробуйте через минуту.' };
+	}
+
+	const result: unknown = await response.json();
+	if (!isContactResponse(result) || (!response.ok && result.status === 'success')) {
+		return { status: 'error', message: CONTACT_FAILURE };
+	}
+	return result;
 }
 
-function validatePhone(value: string): string | undefined {
-	const cleaned = value.replace(/\s|\(|\)|-/g, '');
-	if (!cleaned) return 'Укажите номер телефона';
-	if (!/^(\+7|8)\d{10}$/.test(cleaned))
-		return 'Введите номер в формате +7 XXX XXX-XX-XX';
-	return undefined;
-}
+const inputs = [
+	{ field: 'name', label: 'Ваше имя', type: 'text', placeholder: 'Имя', maxLength: MAX_NAME_LENGTH },
+	{ field: 'phone', label: 'Номер телефона', type: 'tel', placeholder: '+7 999 999-99-99', maxLength: MAX_PHONE_LENGTH },
+] as const;
 
 export function ContactForm() {
-	const [name, setName] = useState('');
-	const [phone, setPhone] = useState('');
-	const [errors, setErrors] = useState<{
-		name?: string;
-		phone?: string;
-	}>({});
-	const [touched, setTouched] = useState<{
-		name: boolean;
-		phone: boolean;
-	}>({ name: false, phone: false });
-	const [pending, setPending] = useState(false);
-	const [successMessage, setSuccessMessage] = useState('');
-	const [serverError, setServerError] = useState('');
+	const [fields, setFields] = useState<ContactFields>({ name: '', phone: '' });
+	const [touched, setTouched] = useState({ name: false, phone: false });
+	const [submission, setSubmission] = useState<Submission>({ status: 'idle' });
+	const formRef = useRef<HTMLFormElement>(null);
+	const successRef = useRef<HTMLDivElement>(null);
+	const pending = submission.status === 'pending';
+	const validation = validateContact(fields);
+	const errors = {
+		...validation,
+		...(submission.status === 'error' && submission.errors),
+	};
 
-	const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const value = e.target.value;
-		setName(value);
-		if (touched.name) {
-			setErrors(prev => ({ ...prev, name: validateName(value) }));
+	useEffect(() => {
+		if (submission.status === 'success') successRef.current?.focus();
+		if (submission.status === 'error') {
+			formRef.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
 		}
-	};
+	}, [submission]);
 
-	const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const value = e.target.value;
-		setPhone(value);
-		if (touched.phone) {
-			setErrors(prev => ({ ...prev, phone: validatePhone(value) }));
-		}
-	};
-
-	const handleBlur = (field: 'name' | 'phone') => {
-		setTouched(prev => ({ ...prev, [field]: true }));
-		const value = field === 'name' ? name : phone;
-		const validator = field === 'name' ? validateName : validatePhone;
-		setErrors(prev => ({ ...prev, [field]: validator(value) }));
-	};
-
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-
-		const nameErr = validateName(name);
-		const phoneErr = validatePhone(phone);
-		const newErrors = { name: nameErr, phone: phoneErr };
-
-		setErrors(newErrors);
+	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (pending) return;
 		setTouched({ name: true, phone: true });
-		setServerError('');
-
-		if (nameErr || phoneErr) return;
-
-		setPending(true);
-
-		let examDir = '';
-		let examSubj = '';
-		try {
-			examDir = sessionStorage.getItem('exam_direction') ?? '';
-			examSubj = sessionStorage.getItem('exam_subject') ?? '';
-		} catch {}
-
-		try {
-			const qs = new URLSearchParams({
-				name: name.trim(),
-				phone: phone.trim(),
-				_t: String(Date.now()),
-			});
-			if (examDir) qs.set('direction', examDir);
-			if (examSubj) qs.set('subject', examSubj);
-			const res = await fetch(`/api/contact?${qs}`, { method: 'GET' });
-			const result = await res.json();
-
-			setPending(false);
-
-			if (result.status === 'success') {
-				setSuccessMessage(result.message);
-			} else {
-				if (result.errors.name || result.errors.phone) {
-					setErrors(prev => ({
-						...prev,
-						...result.errors,
-					}));
-				}
-				if (result.message) {
-					setServerError(result.message);
-				}
-			}
-		} catch (_e) {
-			setPending(false);
-			setServerError(
-				'Что-то пошло не так. Попробуйте ещё раз или напишите нам в мессенджер.',
-			);
+		if (validation.name || validation.phone) {
+			setSubmission({ status: 'error', message: 'Проверьте поля формы.' });
+			return;
 		}
-	};
 
-	if (successMessage) {
+		const trap = new FormData(event.currentTarget).get('_url');
+		setSubmission({ status: 'pending' });
+		try {
+			setSubmission(await sendContact(fields, trap));
+		} catch {
+			setSubmission({ status: 'error', message: CONTACT_FAILURE });
+		}
+	}
+
+	if (submission.status === 'success') {
 		return (
-			<div className={styles.formSuccess}>
+			<div className={styles.formSuccess} role='status' tabIndex={-1} ref={successRef}>
 				<div className={styles.successIcon}>
 					<svg
 						width='48'
@@ -132,13 +97,20 @@ export function ContactForm() {
 						<polyline points='22 4 12 14.01 9 11.01' />
 					</svg>
 				</div>
-				<p className={styles.successText}>{successMessage}</p>
+				<p className={styles.successText}>{submission.message}</p>
 			</div>
 		);
 	}
 
 	return (
-		<form onSubmit={handleSubmit} className={styles.form} noValidate>
+		<form
+			ref={formRef}
+			method='post'
+			onSubmit={handleSubmit}
+			className={styles.form}
+			aria-busy={pending}
+			noValidate
+		>
 			<input
 				type='text'
 				name='_url'
@@ -155,55 +127,46 @@ export function ContactForm() {
 			/>
 
 			<div className={styles.formFields}>
-				<div className={styles.field}>
-					<label htmlFor='contact-name' className={styles.label}>
-						Ваше имя
-					</label>
-					<input
-						id='contact-name'
-						value={name}
-						onChange={handleNameChange}
-						onBlur={() => handleBlur('name')}
-						type='text'
-						placeholder='Имя'
-						autoComplete='name'
-						className={clsx(
-							styles.input,
-							touched.name && errors.name && styles.inputError,
-						)}
-						disabled={pending}
-					/>
-					{touched.name && errors.name && (
-						<p className={styles.fieldError}>{errors.name}</p>
-					)}
-				</div>
-
-				<div className={styles.field}>
-					<label htmlFor='contact-phone' className={styles.label}>
-						Номер телефона
-					</label>
-					<input
-						id='contact-phone'
-						value={phone}
-						onChange={handlePhoneChange}
-						onBlur={() => handleBlur('phone')}
-						type='tel'
-						placeholder='+7 999 999-99-99'
-						autoComplete='tel'
-						inputMode='tel'
-						className={clsx(
-							styles.input,
-							touched.phone && errors.phone && styles.inputError,
-						)}
-						disabled={pending}
-					/>
-					{touched.phone && errors.phone && (
-						<p className={styles.fieldError}>{errors.phone}</p>
-					)}
-				</div>
+				{inputs.map(({ field, label, type, placeholder, maxLength }) => {
+					const error = touched[field] && errors[field];
+					const id = `contact-${field}`;
+					return (
+						<div className={styles.field} key={field}>
+							<label htmlFor={id} className={styles.label}>{label}</label>
+							<input
+								id={id}
+								name={field}
+								value={fields[field]}
+								onChange={event => {
+									setFields({ ...fields, [field]: event.target.value });
+									if (submission.status === 'error') setSubmission({ status: 'idle' });
+								}}
+								onBlur={() => setTouched(previous => ({ ...previous, [field]: true }))}
+								type={type}
+								placeholder={placeholder}
+								autoComplete={field === 'name' ? 'name' : 'tel'}
+								maxLength={maxLength}
+								required
+								disabled={pending}
+								aria-invalid={!!error}
+								aria-describedby={error ? `${id}-error` : undefined}
+								className={clsx(styles.input, error && styles.inputError)}
+							/>
+							{error && (
+								<p id={`${id}-error`} className={styles.fieldError} aria-live='polite'>
+									{error}
+								</p>
+							)}
+						</div>
+					);
+				})}
 			</div>
 
-			{serverError && <p className={styles.formError}>{serverError}</p>}
+			<div role='alert'>
+				{submission.status === 'error' && (
+					<p className={styles.formError}>{submission.message}</p>
+				)}
+			</div>
 
 			<button type='submit' className={styles.submitBtn} disabled={pending}>
 				{pending ? (
