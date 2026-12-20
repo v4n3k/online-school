@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import styles from './SlideUp.module.css';
 
 type SlideUpOwnProps<E extends ElementType> = {
@@ -20,39 +20,9 @@ export const SlideUp = <E extends ElementType = 'section'>({
 	className,
 	...props
 }: SlideUpProps<E>) => {
-	const [isVisible, setIsVisible] = useState(false);
-	const ref = useRef<HTMLElement>(null);
+	const { ref, waiting } = useReveal<HTMLElement>({ threshold: 0.1 });
 	const Component = (as ?? 'section') as ElementType;
-
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-
-		const prefersReducedMotion = window.matchMedia(
-			'(prefers-reduced-motion: reduce)',
-		).matches;
-
-		if (prefersReducedMotion) {
-			// eslint-disable-next-line react-hooks/set-state-in-effect
-			setIsVisible(true);
-			return;
-		}
-
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) {
-					setIsVisible(true);
-					observer.unobserve(el);
-				}
-			},
-			{ threshold: 0.1 },
-		);
-
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
-
-	const classes = clsx(styles.root, isVisible && styles.visible, className);
+	const classes = clsx(styles.root, waiting && styles.waiting, className);
 
 	return (
 		<Component ref={ref} className={classes} {...props}>

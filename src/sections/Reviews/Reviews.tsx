@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
@@ -35,6 +36,7 @@ const REVIEWS = [
 ];
 
 export function Reviews() {
+	const reducedMotion = useReducedMotion();
 	const [active, setActive] = useState(0);
 	const swiperRef = useRef<SwiperType | null>(null);
 
@@ -49,6 +51,7 @@ export function Reviews() {
 					subtitle='Реальные истории занятий — от разбора ошибок до уверенности перед экзаменом.'
 				/>
 				<Swiper
+					key={reducedMotion ? 'static' : 'animated'}
 					className={styles.slider}
 					modules={[Autoplay, Navigation]}
 					loop
@@ -59,8 +62,8 @@ export function Reviews() {
 					onSlideChange={swiper => setActive(swiper.realIndex % REVIEWS.length)}
 					spaceBetween={16}
 					slidesPerView={1.01}
-					speed={700}
-					autoplay={{
+					speed={reducedMotion ? 0 : 700}
+					autoplay={reducedMotion ? false : {
 						delay: 4000,
 						disableOnInteraction: false,
 						pauseOnMouseEnter: true,

@@ -13,13 +13,13 @@ export function ChannelsObserver({
 	threshold,
 	rootMargin = '0px 0px 40px 0px',
 }: ChannelsObserverProps) {
-	const { ref, visible } = useReveal({
+	const { ref, waiting } = useReveal({
 		...(threshold !== undefined && { threshold }),
 		rootMargin,
 	});
 
 	return (
-		<div ref={ref} data-ch-visible={visible ? 'true' : undefined}>
+		<div ref={ref} data-ch-waiting={waiting || undefined}>
 			{children}
 		</div>
 	);

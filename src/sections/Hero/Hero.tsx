@@ -1,4 +1,4 @@
-import { Button, Container, SlideUp } from '@/components';
+import { Button, Container } from '@/components';
 import styles from './Hero.module.css';
 
 const HERO_STATS = [
@@ -10,7 +10,7 @@ const HERO_STATS = [
 
 export function Hero() {
 	return (
-		<SlideUp className={styles.hero} id='top'>
+		<section className={styles.hero} id='top'>
 			<div className={`${styles.bg} decor`} aria-hidden='true'>
 				<div className={styles.blob} />
 			</div>
@@ -47,6 +47,6 @@ export function Hero() {
 					))}
 				</ul>
 			</Container>
-		</SlideUp>
+		</section>
 	);
 }

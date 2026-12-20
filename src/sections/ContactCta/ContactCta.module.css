@@ -257,34 +257,32 @@
 	padding: 12px 20px 12px 12px;
 	text-decoration: none;
 	color: inherit;
-	opacity: 0;
 	transition:
 		background 0.15s ease,
-		transform 0.15s ease;
+		transform 0.15s ease,
+		opacity 0.5s ease-out var(--delay, 0.2s);
 }
 
-[data-ch-visible="true"] .channel {
-	animation: channelFadeIn 0.5s ease-out both;
+.channel:nth-child(2) {
+	--delay: 0.4s;
 }
 
-[data-ch-visible="true"] .channel:nth-child(1) {
-	animation-delay: 0.2s;
-}
-[data-ch-visible="true"] .channel:nth-child(2) {
-	animation-delay: 0.4s;
-}
-[data-ch-visible="true"] .channel:nth-child(3) {
-	animation-delay: 0.6s;
+.channel:nth-child(3) {
+	--delay: 0.6s;
 }
 
-@keyframes channelFadeIn {
-	from {
+@media (prefers-reduced-motion: no-preference) {
+	[data-ch-waiting]:not(:focus-within) .channel {
 		opacity: 0;
 		transform: translateY(6px);
+		transition: none;
 	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.successIcon svg path,
+	.successIcon svg polyline {
+		stroke-dashoffset: 0;
 	}
 }
 

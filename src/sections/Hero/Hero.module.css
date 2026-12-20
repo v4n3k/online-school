@@ -23,7 +23,6 @@
 
 	filter: blur(60px);
 	opacity: 0.45;
-	will-change: transform;
 	animation: floatBlob 12s ease-in-out infinite;
 }
 
@@ -44,6 +43,19 @@
 	grid-template-columns: 1.15fr 1fr;
 	align-items: center;
 	gap: 48px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.inner {
+		animation: heroReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+	}
+}
+
+@keyframes heroReveal {
+	from {
+		opacity: 0;
+		transform: translateY(40px);
+	}
 }
 
 .content {
