@@ -1,23 +1,21 @@
 'use client';
 'use no memo';
 
-import { Button, Container, Dots, SectionHeading, SlideUp } from '@/components';
+import { Button, Container, Dots, SectionHeading, SliderFrame, SlideUp } from '@/components';
 import { PLANS } from '@/data';
 import clsx from 'clsx';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
-import 'swiper/css/navigation';
-import { Autoplay, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import styles from './Pricing.module.css';
 
 export function Pricing() {
+	const reducedMotion = useReducedMotion();
 	const plans = [...PLANS, ...PLANS];
 	const [active, setActive] = useState(1);
 	const swiperRef = useRef<SwiperType | null>(null);
-	const [prevEl, setPrevEl] = useState<HTMLButtonElement | null>(null);
-	const [nextEl, setNextEl] = useState<HTMLButtonElement | null>(null);
 
 	return (
 		<SlideUp className={styles.section} id='pricing'>
@@ -27,10 +25,14 @@ export function Pricing() {
 					title='Прозрачные тарифы без скрытых платежей'
 					subtitle='Первое занятие — бесплатно. Отмените в любой момент, привязка карты не нужна.'
 				/>
-				<div className={styles.sliderOuter}>
+				<SliderFrame
+					swiperRef={swiperRef}
+					previousLabel='Предыдущий тариф'
+					nextLabel='Следующий тариф'
+				>
 					<Swiper
+						key={reducedMotion ? 'static' : 'animated'}
 						className={styles.slider}
-						modules={[Autoplay, Navigation]}
 						loop
 						centeredSlides
 						onSwiper={swiper => {
@@ -42,8 +44,7 @@ export function Pricing() {
 						onSlideChange={swiper => setActive(swiper.realIndex % PLANS.length)}
 						spaceBetween={24}
 						slidesPerView={1.08}
-						speed={700}
-						navigation={{ prevEl, nextEl }}
+						speed={reducedMotion ? 0 : 700}
 						breakpoints={{
 							720: { slidesPerView: 1.6 },
 							1024: { slidesPerView: 2 },
@@ -95,25 +96,7 @@ export function Pricing() {
 							</SwiperSlide>
 						))}
 					</Swiper>
-					<button
-						ref={setPrevEl}
-						className={styles.arrow}
-						aria-label='Предыдущий тариф'
-					>
-						<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'>
-							<path d='M15 18l-6-6 6-6' strokeLinecap='round' strokeLinejoin='round' />
-						</svg>
-					</button>
-					<button
-						ref={setNextEl}
-						className={styles.arrow}
-						aria-label='Следующий тариф'
-					>
-						<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'>
-							<path d='M9 18l6-6-6-6' strokeLinecap='round' strokeLinejoin='round' />
-						</svg>
-					</button>
-				</div>
+				</SliderFrame>
 				<Dots
 					count={PLANS.length}
 					active={active}
