@@ -1,17 +1,17 @@
+import { YandexMetrica } from '@/components';
 import type { Metadata } from 'next';
 import { Manrope, Onest } from 'next/font/google';
-import { YandexMetrica } from '@/components';
 import './globals.css';
 
 const onest = Onest({
 	subsets: ['latin', 'cyrillic'],
-	display: 'optional',
+	display: 'block',
 	variable: '--font-heading',
 });
 
 const manrope = Manrope({
 	subsets: ['latin', 'cyrillic'],
-	display: 'optional',
+	display: 'block',
 	variable: '--font-body',
 });
 
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
 	},
 	openGraph: {
 		title: 'Онлайн-школа «Азимут»',
-		description: 'Подготовка к ОГЭ, ЕГЭ и олимпиадам для учеников 5–11 классов.',
+		description:
+			'Подготовка к ОГЭ, ЕГЭ и олимпиадам для учеников 5–11 классов.',
 		url: 'https://azimut-school.ru',
 		siteName: 'Онлайн-школа «Азимут»',
 		locale: 'ru_RU',
@@ -44,7 +45,8 @@ export const metadata: Metadata = {
 	twitter: {
 		card: 'summary_large_image',
 		title: 'Онлайн-школа «Азимут»',
-		description: 'Подготовка к ОГЭ, ЕГЭ и олимпиадам для учеников 5–11 классов.',
+		description:
+			'Подготовка к ОГЭ, ЕГЭ и олимпиадам для учеников 5–11 классов.',
 		images: ['/og-image.png?v=2'],
 	},
 };
